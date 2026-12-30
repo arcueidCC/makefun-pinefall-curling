@@ -1,5 +1,9 @@
 # Pinefall Curling Club
 
+[![make.fun · best-curling-game-20261228-2125](https://make.fun/badge/best-curling-game-20261228-2125.svg)](https://make.fun/bounty/best-curling-game-20261228-2125?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
+[![rank](https://make.fun/badge/best-curling-game-20261228-2125/arcueidCC/makefun-pinefall-curling/rank.svg)](https://make.fun/bounty/best-curling-game-20261228-2125/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
+[![reward](https://make.fun/badge/best-curling-game-20261228-2125/arcueidCC/makefun-pinefall-curling/reward.svg)](https://make.fun/bounty/best-curling-game-20261228-2125?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
+
 A complete curling match in the browser, played under the lanterns of a
 fictional timber lodge. You skip **Cedar** (teal handles) against the
 **Ember** AI skip (orange handles) over 4 ends, 6 stones per team per end.
