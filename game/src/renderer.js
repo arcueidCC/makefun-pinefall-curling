@@ -125,7 +125,7 @@ export function createRenderer(canvas) {
     return sets;
   }
 
-  function drawSheet() {
+  function drawSheet(state) {
     ctx.drawImage(woodTexture, 0, 0);
     // Ice slab with a soft shadow onto the lodge floor.
     ctx.save();
@@ -140,7 +140,15 @@ export function createRenderer(canvas) {
     roundedRect(ctx, SHEET.x, SHEET.y, SHEET.width, SHEET.height, 10);
     ctx.clip();
     ctx.drawImage(iceTexture, SHEET.x, SHEET.y);
-    drawHouse();
+    // Pools of warm light spilling from the lodge lanterns onto the ice.
+    for (const [lx, ly] of [[210, 120], [640, 96], [1052, 120], [430, 392], [880, 392]]) {
+      const pool = ctx.createRadialGradient(lx, ly, 8, lx, ly, 240);
+      pool.addColorStop(0, 'rgba(255,214,150,0.20)');
+      pool.addColorStop(1, 'rgba(255,214,150,0)');
+      ctx.fillStyle = pool;
+      ctx.fillRect(lx - 240, ly - 240, 480, 480);
+    }
+    drawHouse(state);
     drawSheetLines();
     drawBoards();
     ctx.restore();
@@ -157,8 +165,15 @@ export function createRenderer(canvas) {
     ctx.fill();
   }
 
-  function drawHouse() {
+  function drawHouse(state) {
     // Painted rings under the ice: cedar teal, white, ember, white, pin.
+    // A breathing halo lifts the house off the sheet.
+    const pulse = 0.10 + 0.045 * Math.sin((state ? state.time : 0) * 1.8);
+    const halo = ctx.createRadialGradient(HOUSE_X, CENTER_Y, HOUSE_R * 0.4, HOUSE_X, CENTER_Y, HOUSE_R * 1.45);
+    halo.addColorStop(0, `rgba(255,205,120,${pulse})`);
+    halo.addColorStop(1, 'rgba(255,205,120,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(HOUSE_X - HOUSE_R * 1.5, CENTER_Y - HOUSE_R * 1.5, HOUSE_R * 3, HOUSE_R * 3);
     ring(HOUSE_R, '#1b7f8e');
     ring(HOUSE_R * 0.72, '#f4f8f9');
     ring(HOUSE_R * 0.44, '#e4572e');
@@ -292,6 +307,28 @@ export function createRenderer(canvas) {
 
   function drawStone(stone, state) {
     const team = TEAMS[stone.team];
+    // Motion streak: a fast stone smears a translucent wake behind it.
+    const speed = Math.hypot(stone.vx || 0, stone.vy || 0);
+    if (speed > 90) {
+      const ux = stone.vx / speed;
+      const uy = stone.vy / speed;
+      const len = Math.min(86, speed * 0.16);
+      const wake = ctx.createLinearGradient(stone.x, stone.y, stone.x - ux * len, stone.y - uy * len);
+      wake.addColorStop(0, 'rgba(255,255,255,0.34)');
+      wake.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.strokeStyle = wake;
+      ctx.lineWidth = STONE_R * 1.25;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(stone.x - ux * 6, stone.y - uy * 6);
+      ctx.lineTo(stone.x - ux * len, stone.y - uy * len);
+      ctx.stroke();
+    }
+    // Elongated reflection of the handle colour on the polished ice.
+    ctx.fillStyle = team.handle + '2e';
+    ctx.beginPath();
+    ctx.ellipse(stone.x + 3, stone.y + STONE_R + 7, STONE_R * 0.92, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill();
     // Shadow, offset toward the lodge lights.
     ctx.fillStyle = 'rgba(35,60,80,0.35)';
     ctx.beginPath();
@@ -455,6 +492,60 @@ export function createRenderer(canvas) {
     }
   }
 
+  function drawRings(state) {
+    // Expanding shockwave rings where granite met granite.
+    for (const ringFx of state.rings || []) {
+      const age = state.time - ringFx.born;
+      if (age < 0 || age > 0.55) continue;
+      const t = age / 0.55;
+      ctx.strokeStyle = `rgba(255,255,255,${(1 - t) * 0.75})`;
+      ctx.lineWidth = 3.2 * (1 - t) + 0.6;
+      ctx.beginPath();
+      ctx.arc(ringFx.x, ringFx.y, 14 + t * (46 + ringFx.strength * 44), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(255,190,90,${(1 - t) * 0.5})`;
+      ctx.beginPath();
+      ctx.arc(ringFx.x, ringFx.y, 9 + t * (30 + ringFx.strength * 30), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  function drawStringLights(state) {
+    // Festoon bulbs strung along both boards, sagging between posts and
+    // twinkling out of phase — the lodge dressed for match night.
+    for (const yBase of [SHEET.y + 1, SHEET.y + SHEET.height - 1]) {
+      const dir = yBase < VIEW.height / 2 ? 1 : -1;
+      for (let span = 0; span < 8; span++) {
+        const x0 = SHEET.x + 26 + span * 152;
+        const x1 = x0 + 152;
+        ctx.strokeStyle = 'rgba(24,16,10,0.65)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x0, yBase);
+        ctx.quadraticCurveTo((x0 + x1) / 2, yBase + dir * 13, x1, yBase);
+        ctx.stroke();
+        for (let b = 1; b < 6; b++) {
+          const t = b / 6;
+          const bx = x0 + (x1 - x0) * t;
+          const by = yBase + dir * 13 * 2 * t * (1 - t) + dir * 3;
+          const twinkle = 0.72 + 0.28 * Math.sin(state.time * 2.6 + span * 3.1 + b * 1.7 + (dir > 0 ? 0 : 2));
+          const bulb = ctx.createRadialGradient(bx, by, 0.5, bx, by, 11);
+          bulb.addColorStop(0, `rgba(255,226,160,${0.95 * twinkle})`);
+          bulb.addColorStop(0.35, `rgba(255,190,90,${0.5 * twinkle})`);
+          bulb.addColorStop(1, 'rgba(255,190,90,0)');
+          ctx.fillStyle = bulb;
+          ctx.beginPath();
+          ctx.arc(bx, by, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff3d6';
+          ctx.beginPath();
+          ctx.arc(bx, by, 2.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  }
+
   function drawParticles(state) {
     for (const p of state.particles) {
       const alpha = Math.max(0, p.life / p.maxLife);
@@ -501,13 +592,15 @@ export function createRenderer(canvas) {
   return {
     draw(state, preview) {
       ctx.clearRect(0, 0, VIEW.width, VIEW.height);
-      drawSheet();
+      drawSheet(state);
       drawTrails(state);
       drawPreview(preview);
       const sorted = [...state.stones].filter((s) => !s.removed).sort((a, b) => a.y - b.y);
       for (const stone of sorted) drawStone(stone, state);
       drawSweepers(state);
+      drawRings(state);
       drawParticles(state);
+      drawStringLights(state);
       drawAtmosphere(state);
     },
   };

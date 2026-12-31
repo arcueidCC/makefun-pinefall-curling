@@ -51,6 +51,25 @@ function setBanner(main, sub) {
   statusLine.textContent = `${main}. ${sub}`;
 }
 
+function callout(text, sub, color) {
+  state.callout = { text, sub, color, born: state.time, until: state.time + 2.2 };
+}
+
+function spawnConfetti(x, y, count) {
+  const colors = ['rgba(55,200,180,ALPHA)', 'rgba(255,176,58,ALPHA)', 'rgba(228,87,46,ALPHA)', 'rgba(255,255,255,ALPHA)'];
+  for (let i = 0; i < count; i++) {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
+    const v = 130 + Math.random() * 260;
+    state.particles.push({
+      x: x + (Math.random() - 0.5) * 120, y,
+      vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+      life: 0.9 + Math.random() * 0.9, maxLife: 1.8,
+      size: 2 + Math.random() * 3.2,
+      color: colors[i % colors.length],
+    });
+  }
+}
+
 function refreshCounting() {
   const result = scoreEnd(state.stones);
   state.countingIds = result.counting.map((s) => s.id);
@@ -139,6 +158,21 @@ function settle() {
     hogViolation = true;
   }
   const removedCount = state.stones.filter((s) => s.removed).length - removedBefore;
+  // Match stats and the big announcement for end-deciding shots.
+  if (stone) {
+    const stats = state.stats[stone.team];
+    const after = scoreEnd(state.stones);
+    if (removedCount >= 2) { stats.doubles += 1; stats.takeouts += removedCount; }
+    else if (removedCount === 1 && stone.touched) stats.takeouts += 1;
+    if (!stone.removed && after.counting.includes(stone)) stats.draws += 1;
+    if (!stone.removed && !stone.touched && stone.x > 840 && stone.x < 955) stats.guards += 1;
+    const name = TEAMS[stone.team].name;
+    if (removedCount >= 2) callout('DOUBLE TAKEOUT!', `${name} clears ${removedCount} stones`, '#ffd97a');
+    else if (removedCount === 1 && stone.touched) callout('TAKEOUT!', `${name} removes the shot rock`, TEAMS[stone.team].glow);
+    else if (!stone.removed && after.counting.includes(stone) && after.team === stone.team && scoreBefore.team !== stone.team && after.points >= 2) {
+      callout(`LYING ${after.points}!`, `${name} steals the count`, TEAMS[stone.team].glow);
+    } else if (hogViolation) callout('HOG LINE!', 'Short stone removed', '#ff9d7a');
+  }
   state.feedback = hogViolation
     ? 'Short of the hog line — stone removed'
     : describeShot(state, stone, scoreBefore, removedCount);
@@ -156,12 +190,14 @@ function settle() {
         `Final score Cedar ${state.totals.cedar} — ${state.totals.ember} Ember`,
       );
       sound.scoreChime(true);
+      if (state.winner === 'cedar') spawnConfetti(1052, 248, 130);
     } else {
       setBanner(
         r.team ? `${TEAMS[r.team].name} scores ${r.points} in end ${state.end}` : `End ${state.end} blanked`,
         endOutcome === 'extra' ? 'Tied match — an extra end decides it' : `${TEAMS[state.hammer].name} takes the hammer`,
       );
       if (r.team) sound.scoreChime(r.points >= 3);
+      if (r.team === 'cedar' && r.points >= 3) spawnConfetti(1052, 248, 90);
       else sound.blankEnd();
     }
     refreshCounting();
@@ -226,6 +262,8 @@ function update(dt) {
     p.life -= dt;
   }
   state.particles = state.particles.filter((p) => p.life > 0);
+  state.rings = state.rings.filter((r) => state.time - r.born < 0.6);
+  state.shake = Math.max(0, state.shake - dt * 3.2);
   mouseEnergy = Math.max(0, mouseEnergy - dt * 2.6);
 
   if (state.phase === 'charging') {
@@ -269,6 +307,10 @@ function update(dt) {
       for (const event of events) {
         sound.clack(event.strength);
         spawnChips(event.x, event.y, event.strength);
+        if (event.strength > 0.18) {
+          state.rings.push({ x: event.x, y: event.y, born: state.time, strength: event.strength });
+          state.shake = Math.min(1, state.shake + event.strength * 0.55);
+        }
       }
       markOutOfPlay(state.stones);
     }
@@ -308,6 +350,11 @@ function handleButton(id) {
   else if (id === 'sound') {
     state.muted = !state.muted;
     sound.setMuted(state.muted);
+  } else if (id === 'difficulty') {
+    const order = ['rookie', 'club', 'championship'];
+    state.difficulty = order[(order.indexOf(state.difficulty) + 1) % order.length];
+    state.feedback = `Ember skip: ${{ rookie: 'Rookie — loose and learning', club: 'Club — a fair fight', championship: 'Championship — barely misses' }[state.difficulty]}`;
+    state.feedbackUntil = state.time + 2.6;
   } else if (id === 'restart') {
     restartMatch(state);
     startTurn();
@@ -315,7 +362,7 @@ function handleButton(id) {
   else if (id === 'curl-plus') state.spin = clamp(state.spin + 1, -3, 3);
 }
 
-canvas.addEventListener('mousemove', (event) => {
+canvas.addEventListener('pointermove', (event) => {
   const point = canvasPoint(event);
   if (lastMouse) {
     const moved = Math.hypot(point.x - lastMouse.x, point.y - lastMouse.y);
@@ -335,7 +382,7 @@ canvas.addEventListener('mousemove', (event) => {
   }
 });
 
-canvas.addEventListener('mousedown', (event) => {
+canvas.addEventListener('pointerdown', (event) => {
   sound.unlock();
   const point = canvasPoint(event);
   const button = buttonAt(point);
@@ -359,7 +406,7 @@ canvas.addEventListener('mousedown', (event) => {
   }
 });
 
-window.addEventListener('mouseup', () => {
+window.addEventListener('pointerup', () => {
   mouseHeld = false;
   if (state.phase === 'charging') {
     beginDelivery(state.aimAngle, speedForPower(state.power), state.spin);
@@ -382,6 +429,9 @@ window.addEventListener('keydown', (event) => {
   else if (key === 'p') state.paused = !state.paused;
   else if (key === 'm') handleButton('sound');
   else if (key === 'r') handleButton('restart');
+  else if (key === '1') state.difficulty = 'rookie';
+  else if (key === '2') state.difficulty = 'club';
+  else if (key === '3') state.difficulty = 'championship';
   else if (key === 'q') state.spin = clamp(state.spin - 1, -3, 3);
   else if (key === 'e') state.spin = clamp(state.spin + 1, -3, 3);
   else if (key === 'a' || key === 'arrowleft' || key === 'arrowup') {
@@ -418,9 +468,15 @@ function frame(now) {
   const dt = Math.min(0.05, (now - lastTimestamp) / 1000);
   lastTimestamp = now;
   if (!showcase && !state.paused && !state.helpOpen) update(dt);
+  ctx.save();
+  if (state.shake > 0.01) {
+    const amp = state.shake * 5;
+    ctx.translate((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp);
+  }
   renderer.draw(state, playerPreview());
   drawHud(ctx, state);
   drawOverlays(ctx, state);
+  ctx.restore();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

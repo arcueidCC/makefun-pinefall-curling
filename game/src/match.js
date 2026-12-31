@@ -32,6 +32,14 @@ export function createMatch() {
     lastCall: '', // the AI skip's announced shot, e.g. "Ember calls a takeout"
     endResult: null, // {team, points, counting} while the end banner shows
     winner: null,
+    difficulty: 'club', // rookie | club | championship — Ember's error scale
+    callout: null, // {text, sub, color, until} big centre-sheet announcement
+    rings: [], // expanding impact rings [{x, y, born, strength}]
+    shake: 0, // screen-shake energy, decays in main.js
+    stats: {
+      cedar: { takeouts: 0, draws: 0, guards: 0, doubles: 0 },
+      ember: { takeouts: 0, draws: 0, guards: 0, doubles: 0 },
+    },
     time: 0,
     paused: false,
     helpOpen: false,
@@ -135,6 +143,7 @@ export function startNextEnd(state) {
 export function restartMatch(state) {
   const fresh = createMatch();
   fresh.muted = state.muted;
+  fresh.difficulty = state.difficulty;
   Object.assign(state, fresh);
   return state;
 }

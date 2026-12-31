@@ -130,8 +130,11 @@ export function chooseAiShot(state, random = Math.random) {
   }
 
   // Human error: club-level, tighter on takeouts, looser on draws. This is
-  // what keeps the match winnable and every end a story.
-  const errorScale = call.kind === 'takeout' ? 0.7 : 1;
+  // what keeps the match winnable and every end a story. The difficulty
+  // setting scales it: a rookie skip sprays stones, a championship skip
+  // barely misses.
+  const difficultyScale = { rookie: 1.9, club: 1, championship: 0.42 }[state.difficulty] ?? 1;
+  const errorScale = (call.kind === 'takeout' ? 0.7 : 1) * difficultyScale;
   const gaussian = () => (random() + random() + random() - 1.5) / 1.5;
   best.angle += gaussian() * 0.0075 * errorScale;
   best.speed += gaussian() * 11 * errorScale;

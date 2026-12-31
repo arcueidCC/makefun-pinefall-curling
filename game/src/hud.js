@@ -8,9 +8,9 @@ import { CALLED_WEIGHTS, MATCH, TEAMS, VIEW, powerForSpeed } from './sheet-geome
 import { stonesRemaining } from './match.js';
 
 export const BUTTONS = [
-  { id: 'help', x: 1104, y: 14, w: 48, h: 36, label: '? Help' },
-  { id: 'sound', x: 1158, y: 14, w: 48, h: 36, label: '♪' },
-  { id: 'restart', x: 1212, y: 14, w: 52, h: 36, label: '↻ New' },
+  { id: 'difficulty', x: 1104, y: 14, w: 62, h: 36, label: 'Club' },
+  { id: 'help', x: 1172, y: 14, w: 40, h: 36, label: '? ' },
+  { id: 'sound', x: 1218, y: 14, w: 46, h: 36, label: '♪' },
   { id: 'curl-minus', x: 356, y: 442, w: 34, h: 30, label: '−' },
   { id: 'curl-plus', x: 470, y: 442, w: 34, h: 30, label: '+' },
 ];
@@ -162,7 +162,11 @@ function drawEndAndHammer(ctx, state, x) {
 function drawButtons(ctx, state) {
   for (const button of BUTTONS.slice(0, 3)) {
     panel(ctx, button.x, button.y, button.w, button.h, 8);
-    const label = button.id === 'sound' ? (state.muted ? '♪̸ Off' : '♪ On') : button.label;
+    const label = button.id === 'sound'
+      ? (state.muted ? '♪̸' : '♪ On')
+      : button.id === 'difficulty'
+        ? { rookie: 'Rookie', club: 'Club', championship: 'Champ' }[state.difficulty]
+        : button.label;
     text(ctx, label, button.x + button.w / 2, button.y + button.h / 2 + 1, '700 12px Georgia, serif', CREAM, 'center');
   }
 }
@@ -294,6 +298,32 @@ function overlayPanel(ctx, x, y, w, h) {
 }
 
 export function drawOverlays(ctx, state) {
+  // Big centre-sheet callout for the moments that decide ends.
+  if (state.callout && state.time < state.callout.until) {
+    const remain = state.callout.until - state.time;
+    const age = Math.max(0, state.time - (state.callout.born ?? state.time));
+    const scale = age < 0.18 ? 0.6 + (age / 0.18) * 0.45 : 1.05 - Math.min(0.05, (age - 0.18) * 0.1);
+    const alpha = remain < 0.5 ? remain / 0.5 : 1;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(640, 128);
+    ctx.scale(scale, scale);
+    ctx.font = '700 44px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = 'rgba(16,26,30,0.85)';
+    ctx.strokeText(state.callout.text, 0, 0);
+    ctx.fillStyle = state.callout.color || '#ffd97a';
+    ctx.fillText(state.callout.text, 0, 0);
+    if (state.callout.sub) {
+      ctx.font = '700 16px Georgia, serif';
+      ctx.lineWidth = 4;
+      ctx.strokeText(state.callout.sub, 0, 30);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(state.callout.sub, 0, 30);
+    }
+    ctx.restore();
+  }
   if (state.helpOpen) {
     overlayPanel(ctx, 300, 74, 680, 332);
     text(ctx, 'HOW TO PLAY AT PINEFALL', 640, 104, '700 24px Georgia, serif', '#ffffff', 'center');
@@ -309,6 +339,9 @@ export function drawOverlays(ctx, state) {
       'SWEEP    while your stone slides: hold mouse / Space or wiggle the',
       '             mouse — sweeping carries it farther and straightens the curl',
       '',
+      'DIFFICULTY  the Rookie / Club / Champ button (or keys 1-3) sets how',
+      '             sharply the Ember skip plays. Touch works too: drag to aim,',
+      '             press and hold to charge, release to deliver, hold to sweep.',
       'Guards hide your counting stones; takeouts clear the house but risk',
       'rolling out. P pause · M mute · R restart · H close help',
     ];
@@ -342,7 +375,7 @@ export function drawOverlays(ctx, state) {
   }
 
   if (state.phase === 'match-result' && state.winner) {
-    overlayPanel(ctx, 84, 102, 500, 252);
+    overlayPanel(ctx, 84, 92, 500, 272);
     const won = state.winner === 'cedar';
     text(ctx, won ? 'CEDAR WINS THE MATCH' : 'EMBER WINS THE MATCH', 334, 146, '700 31px Georgia, serif', TEAMS[state.winner].glow, 'center');
     text(
@@ -357,7 +390,13 @@ export function drawOverlays(ctx, state) {
       won ? 'The lodge bell rings for Cedar. Fine skipping!' : 'Ember takes the bell tonight. Run it back?',
       334, 254, '15px Georgia, serif', PALE, 'center',
     );
-    text(ctx, 'Click or press R to play again', 334, 306, '700 15px Georgia, serif', '#ffffff', 'center');
+    if (state.stats) {
+      const c = state.stats.cedar;
+      const e = state.stats.ember;
+      text(ctx, `Takeouts  Cedar ${c.takeouts} · Ember ${e.takeouts}    Doubles  ${c.doubles} · ${e.doubles}`, 334, 278, '700 13px Georgia, serif', '#ffd97a', 'center');
+      text(ctx, `Draws home  Cedar ${c.draws} · Ember ${e.draws}    Guards set  ${c.guards} · ${e.guards}`, 334, 296, '700 13px Georgia, serif', '#ffd97a', 'center');
+    }
+    text(ctx, 'Click or press R to play again', 334, 330, '700 15px Georgia, serif', '#ffffff', 'center');
     return;
   }
 

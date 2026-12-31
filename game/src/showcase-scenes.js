@@ -74,6 +74,7 @@ function sceneAiming(state) {
   state.spin = -3;
   state.power = 48;
   state.aimAngle = 0.062;
+  state.callout = { text: 'DRAW AROUND THE GUARD', sub: 'Curl −3 · draw weight · lying Ember ×1', color: '#ffd97a', born: state.time - 0.4, until: state.time + 30 };
   state.banner = 'Your throw — draw around the guard';
   state.bannerSub = 'Dotted line is the true path · hold to charge, release to deliver';
   refreshCounting(state);
@@ -104,6 +105,8 @@ function sceneSweeping(state) {
   state.sweep = 0.92;
   state.trails.push(brushTrail({ x: 330, y: 318 }, { x: 520, y: 330 }, { x: 688, y: 288 }, 'cedar'));
   iceSpray(state, 726, 282, 46, 5150);
+  state.callout = { text: 'SWEEP!', sub: 'Hold the line to the pin', color: '#7fe8d8', born: state.time - 0.4, until: state.time + 30 };
+  state.rings.push({ x: 726, y: 282, born: state.time - 0.16, strength: 0.7 });
   state.banner = 'Sweep! Hold the line to the pin';
   state.bannerSub = 'Sweeping carries the stone farther and straightens its curl';
   state.feedback = 'Sweeping — straighter & farther!';
@@ -138,6 +141,7 @@ function sceneCrowdedHouse(state) {
   state.spin = 3;
   state.power = 46;
   state.aimAngle = -0.112;
+  state.callout = { text: 'LAST STONE', sub: 'Hammer with Cedar · lying two', color: '#ffd97a', born: state.time - 0.4, until: state.time + 30 };
   state.banner = 'Last stone of the match — hammer with Cedar';
   state.bannerSub = 'Lying two — big curl around the guard to lie three';
   refreshCounting(state);
@@ -164,6 +168,19 @@ function sceneEndResult(state) {
   const result = refreshCounting(state);
   state.endResult = result;
   state.phase = 'end-result';
+  // Deterministic confetti over the house for the end-result frame.
+  const confettiRand = seededRandom(31337);
+  const confettiColors = ['rgba(55,200,180,ALPHA)', 'rgba(255,176,58,ALPHA)', 'rgba(228,87,46,ALPHA)', 'rgba(255,255,255,ALPHA)'];
+  for (let i = 0; i < 90; i++) {
+    state.particles.push({
+      x: 880 + confettiRand() * 340,
+      y: 110 + confettiRand() * 240,
+      vx: 0, vy: 0,
+      life: 1.6, maxLife: 1.8,
+      size: 2 + confettiRand() * 3.4,
+      color: confettiColors[i % confettiColors.length],
+    });
+  }
   state.banner = 'Cedar scores two in the third';
   state.bannerSub = 'Ember takes the hammer into the final end';
 }
