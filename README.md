@@ -9,6 +9,10 @@ fictional timber lodge. You skip **Cedar** (teal handles) against the
 **Ember** AI skip (orange handles) over 4 ends, 6 stones per team per end.
 Static files only — no build step, no network requests, no libraries.
 
+![Aiming a draw around the guard](screenshots/1-aiming-draw.jpg)
+![Sweeping a stone home](screenshots/2-sweeping.jpg)
+![Last stone of the match](screenshots/3-last-stone.jpg)
+
 ## Play
 
 Serve the `game/` folder with any static server and open it in desktop Chrome:
@@ -33,6 +37,16 @@ python3 -m http.server --directory game 8080
   brush trail: the stone carries farther and its curl straightens. Sweeping
   is how you rescue a light draw or hold a line past a guard.
 - `H` help · `P` pause · `M` mute · `R` restart.
+- **Difficulty** — the Rookie / Club / Champ button (or keys `1`–`3`) sets
+  how sharply the Ember skip plays: a rookie sprays stones, a championship
+  skip barely misses. Touch works too: drag to aim, press and hold to
+  charge, release to deliver, hold to sweep.
+- **Match night presentation** — festoon string lights over both boards,
+  lantern light pooling on the ice, motion streaks and impact shockwaves
+  on hard hits, a touch of screen shake, big centre-sheet callouts
+  ("TAKEOUT!", "DOUBLE TAKEOUT!", "LYING 3!"), confetti over the house
+  for a three-plus end or a Cedar match win, and a final stats line
+  (takeouts, doubles, draws home, guards set for both skips).
 
 Real curling rules throughout: only the team with the stone closest to the
 pin scores, one point per stone inside the opponent's best; the team that
