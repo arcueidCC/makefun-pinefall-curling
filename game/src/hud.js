@@ -4,7 +4,7 @@
 // a skip needs to read the game at a glance, in the top and bottom bars so
 // the sheet itself stays clear.
 
-import { CALLED_WEIGHTS, MATCH, TEAMS, VIEW, powerForSpeed } from './sheet-geometry.js';
+import { CALLED_WEIGHTS, MATCH, TEAMS, VIEW, powerForSpeed, speedForPower } from './sheet-geometry.js';
 import { stonesRemaining } from './match.js';
 
 export const BUTTONS = [
@@ -231,7 +231,10 @@ function drawPowerMeter(ctx, state) {
   const y = 450;
   const w = 360;
   const h = 14;
-  text(ctx, state.phase === 'charging' ? `WEIGHT ${Math.round(state.power)}%` : 'HOLD TO CHARGE WEIGHT', x, y - 7, '700 10.5px Georgia, serif', PALE);
+  // The called weight for the current charge, in skip's language.
+  const speed = speedForPower(state.power);
+  const called = speed < 330 ? 'GUARD WEIGHT' : speed < 386 ? 'DRAW WEIGHT' : speed < 470 ? 'HACK WEIGHT' : 'TAKEOUT WEIGHT';
+  text(ctx, state.phase === 'charging' ? `WEIGHT ${Math.round(state.power)}% · ${called}` : 'HOLD TO CHARGE WEIGHT', x, y - 7, '700 10.5px Georgia, serif', state.phase === 'charging' ? '#ffd97a' : PALE);
   ctx.fillStyle = 'rgba(255,255,255,0.14)';
   ctx.fillRect(x, y, w, h);
   const fill = ctx.createLinearGradient(x, 0, x + w, 0);
@@ -308,7 +311,16 @@ export function drawOverlays(ctx, state) {
     ctx.globalAlpha = alpha;
     ctx.translate(640, 128);
     ctx.scale(scale, scale);
+    // A dark pill behind the callout so it reads over bright ice.
     ctx.font = '700 44px Georgia, serif';
+    const pillW = ctx.measureText(state.callout.text).width + 56;
+    ctx.fillStyle = 'rgba(16,26,30,0.55)';
+    ctx.beginPath();
+    ctx.roundRect(-pillW / 2, -42, pillW, state.callout.sub ? 88 : 60, 16);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(201,168,106,0.6)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
     ctx.textAlign = 'center';
     ctx.lineWidth = 7;
     ctx.strokeStyle = 'rgba(16,26,30,0.85)';
@@ -353,24 +365,32 @@ export function drawOverlays(ctx, state) {
 
   if (state.phase === 'end-result' && state.endResult) {
     const r = state.endResult;
-    overlayPanel(ctx, 84, 112, 470, 226);
+    overlayPanel(ctx, 84, 96, 470, 262);
     const title = r.team ? `${TEAMS[r.team].name.toUpperCase()} SCORES ${r.points}` : 'BLANK END';
-    text(ctx, `END ${state.end} — ${title}`, 319, 152, '700 30px Georgia, serif', r.team ? TEAMS[r.team].glow : '#ffffff', 'center');
+    text(ctx, `END ${state.end} — ${title}`, 319, 136, '700 30px Georgia, serif', r.team ? TEAMS[r.team].glow : '#ffffff', 'center');
     const detail = r.team
       ? `${r.points} counting stone${r.points === 1 ? '' : 's'} closest to the pin.`
       : 'Nobody in the house — no score, hammer stays put.';
-    text(ctx, detail, 319, 188, '15px Georgia, serif', CREAM, 'center');
+    text(ctx, detail, 319, 168, '15px Georgia, serif', CREAM, 'center');
     text(
       ctx,
       `Match: Cedar ${state.totals.cedar} — ${state.totals.ember} Ember`,
-      319, 222, '700 19px Georgia, serif', '#ffb03a', 'center',
+      319, 198, '700 19px Georgia, serif', '#ffb03a', 'center',
     );
+    // End-by-end scorecard so the state of the match reads at a glance.
+    const card = state.endScores.map((l, i) => `E${i + 1}  ${l.cedar}–${l.ember}`).join('    ·    ');
+    text(ctx, card, 319, 228, '700 14px Georgia, serif', CREAM, 'center');
+    if (state.stats) {
+      const c = state.stats.cedar;
+      const e = state.stats.ember;
+      text(ctx, `Takeouts ${c.takeouts}–${e.takeouts} · Draws home ${c.draws}–${e.draws} · Guards ${c.guards}–${e.guards}`, 319, 254, '12.5px Georgia, serif', '#ffd97a', 'center');
+    }
     text(
       ctx,
       `Next end: ${TEAMS[state.hammer].name} holds the hammer`,
-      319, 254, '14.5px Georgia, serif', PALE, 'center',
+      319, 284, '14.5px Georgia, serif', PALE, 'center',
     );
-    text(ctx, 'Click or press Space for the next end', 319, 300, '700 14px Georgia, serif', '#ffffff', 'center');
+    text(ctx, 'Click or press Space for the next end', 319, 324, '700 14px Georgia, serif', '#ffffff', 'center');
     return;
   }
 

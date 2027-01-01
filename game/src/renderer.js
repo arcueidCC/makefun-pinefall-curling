@@ -41,10 +41,10 @@ export function createRenderer(canvas) {
     c.width = SHEET.width;
     c.height = SHEET.height;
     const g = c.getContext('2d');
-    const grad = g.createLinearGradient(0, 0, 0, SHEET.height);
-    grad.addColorStop(0, '#e8f3f7');
-    grad.addColorStop(0.5, '#d7e9f1');
-    grad.addColorStop(1, '#c3dcea');
+    const grad = g.createLinearGradient(0, 0, SHEET.width, SHEET.height);
+    grad.addColorStop(0, '#d9edf6');
+    grad.addColorStop(0.45, '#b7d6e8');
+    grad.addColorStop(1, '#93bcd6');
     g.fillStyle = grad;
     g.fillRect(0, 0, SHEET.width, SHEET.height);
     // Pebble: thousands of tiny frozen droplets catch the light.
@@ -68,6 +68,21 @@ export function createRenderer(canvas) {
       g.beginPath();
       g.moveTo(x, y);
       g.quadraticCurveTo(x + len / 2, y + (rand() - 0.5) * 14, x + len, y + (rand() - 0.5) * 8);
+      g.stroke();
+    }
+    // Hairline frozen cracks wandering under the surface.
+    g.strokeStyle = 'rgba(255,255,255,0.4)';
+    for (let i = 0; i < 22; i++) {
+      let x = rand() * SHEET.width;
+      let y = rand() * SHEET.height;
+      g.lineWidth = 0.8 + rand();
+      g.beginPath();
+      g.moveTo(x, y);
+      for (let seg = 0; seg < 5; seg++) {
+        x += (rand() - 0.35) * 90;
+        y += (rand() - 0.5) * 46;
+        g.lineTo(x, y);
+      }
       g.stroke();
     }
     // Soft blue sheen sweeping diagonally, like window light on ice.
@@ -148,14 +163,61 @@ export function createRenderer(canvas) {
       ctx.fillStyle = pool;
       ctx.fillRect(lx - 240, ly - 240, 480, 480);
     }
+    drawCentreCrest();
     drawHouse(state);
     drawSheetLines();
+    drawFrostEdges();
     drawBoards();
     ctx.restore();
     ctx.strokeStyle = 'rgba(70,45,25,0.9)';
     ctx.lineWidth = 3;
     roundedRect(ctx, SHEET.x, SHEET.y, SHEET.width, SHEET.height, 10);
     ctx.stroke();
+  }
+
+  function drawCentreCrest() {
+    // The club crest painted under the ice at centre sheet: a pine in a
+    // double ring with the club name curved under it, worn pale by play.
+    const cx = 548;
+    const cy = CENTER_Y;
+    ctx.save();
+    ctx.globalAlpha = 0.16;
+    ctx.strokeStyle = '#14532d';
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(cx, cy, 86, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, 72, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#14532d';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 58);
+    ctx.lineTo(cx + 30, cy + 6); ctx.lineTo(cx + 12, cy + 6);
+    ctx.lineTo(cx + 34, cy + 34); ctx.lineTo(cx + 7, cy + 34);
+    ctx.lineTo(cx + 7, cy + 50); ctx.lineTo(cx - 7, cy + 50);
+    ctx.lineTo(cx - 7, cy + 34); ctx.lineTo(cx - 34, cy + 34);
+    ctx.lineTo(cx - 12, cy + 6); ctx.lineTo(cx - 30, cy + 6);
+    ctx.closePath(); ctx.fill();
+    ctx.font = '700 17px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('P I N E F A L L', cx, cy + 108);
+    ctx.font = '700 11px Georgia, serif';
+    ctx.fillText('· EST. 1962 ·', cx, cy + 126);
+    ctx.restore();
+  }
+
+  function drawFrostEdges() {
+    // Frost creeping in from the boards, brightest in the corners.
+    const rand = seededRandom(2027);
+    for (let i = 0; i < 260; i++) {
+      const edge = rand();
+      const along = rand();
+      const depth = Math.pow(rand(), 2.2) * 34;
+      const x = edge < 0.5 ? SHEET.x + along * SHEET.width : SHEET.x + (edge < 0.75 ? depth : SHEET.width - depth);
+      const y = edge < 0.25 ? SHEET.y + depth : edge < 0.5 ? SHEET.y + SHEET.height - depth : SHEET.y + along * SHEET.height;
+      ctx.fillStyle = `rgba(255,255,255,${0.10 + rand() * 0.22})`;
+      ctx.beginPath();
+      ctx.arc(x, y, 2 + rand() * 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   function ring(radius, color) {
@@ -236,8 +298,11 @@ export function createRenderer(canvas) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const y of [SHEET.y + 10, SHEET.y + SHEET.height - 10]) {
-      ctx.fillStyle = 'rgba(38,58,66,0.92)';
+      ctx.fillStyle = 'rgba(24,44,52,0.96)';
       ctx.fillRect(SHEET.x, y - 10, SHEET.width, 20);
+      ctx.fillStyle = '#c9a86a';
+      ctx.fillRect(SHEET.x, y - 10, SHEET.width, 1.6);
+      ctx.fillRect(SHEET.x, y + 8.4, SHEET.width, 1.6);
       ctx.fillStyle = '#e9dcc3';
       for (let i = 0; i < 4; i++) {
         const x = SHEET.x + 170 + i * 308;
@@ -281,7 +346,19 @@ export function createRenderer(canvas) {
 
   function drawPreview(preview) {
     if (!preview || !preview.path || preview.path.length < 2) return;
-    // Dotted predicted line from the same physics that will throw the stone.
+    // A glowing amber ribbon under the dots so the called line reads from
+    // across the lodge, then the dotted predicted line itself — both from
+    // the same physics that will throw the stone.
+    for (const [width, alpha] of [[11, 0.13], [6, 0.2]]) {
+      ctx.strokeStyle = `rgba(255,176,58,${alpha})`;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(preview.path[0].x, preview.path[0].y);
+      for (const p of preview.path) ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    }
     ctx.fillStyle = 'rgba(255,176,58,0.95)';
     preview.path.forEach((p, i) => {
       if (i % 2 === 1) return;
@@ -302,6 +379,13 @@ export function createRenderer(canvas) {
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.arc(stop.x, stop.y, STONE_R + 8, 0, Math.PI * 2);
+    ctx.stroke();
+    // Rest marker: a small cross where the stone is predicted to stop.
+    ctx.strokeStyle = '#ffb03a';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(stop.x - 6, stop.y); ctx.lineTo(stop.x + 6, stop.y);
+    ctx.moveTo(stop.x, stop.y - 6); ctx.lineTo(stop.x, stop.y + 6);
     ctx.stroke();
   }
 
@@ -413,6 +497,15 @@ export function createRenderer(canvas) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(facing);
+    ctx.scale(1.32, 1.32);
+    // Legs trailing behind, skates catching the light.
+    ctx.fillStyle = '#2c3438';
+    ctx.beginPath(); ctx.ellipse(-13, -6, 8, 4.2, 0.25, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-13, 6, 8, 4.2, -0.25, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(-20, -8); ctx.lineTo(-11, -5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-20, 8); ctx.lineTo(-11, 5); ctx.stroke();
     ctx.fillStyle = t.jacket;
     ctx.beginPath();
     ctx.ellipse(0, 0, 16, 11.5, 0, 0, Math.PI * 2);
@@ -420,9 +513,11 @@ export function createRenderer(canvas) {
     ctx.strokeStyle = 'rgba(0,0,0,0.35)';
     ctx.lineWidth = 1.2;
     ctx.stroke();
-    // Jacket stripe.
+    // Jacket stripe and a team scarf knotted at the neck.
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
     ctx.fillRect(-14, -2, 28, 4);
+    ctx.fillStyle = t.handle;
+    ctx.fillRect(1, -8, 5, 16);
     // Head and hat.
     ctx.fillStyle = '#e8b98d';
     ctx.beginPath();
@@ -492,6 +587,38 @@ export function createRenderer(canvas) {
     }
   }
 
+  function drawSkipAndThrower(state) {
+    // While a shot is being called, the skip stands behind the house with
+    // the broom down as the target, and the thrower crouches in the hack.
+    if (!['aim', 'charging', 'ai-think'].includes(state.phase)) return;
+    const team = state.currentTeam;
+    const skipX = HOUSE_X + 128;
+    const skipY = CENTER_Y - 96;
+    drawFigure(skipX, skipY, team, Math.PI * 0.78, 0);
+    // The skip's broom, planted on the ice as the aiming target.
+    ctx.strokeStyle = '#7a5a38';
+    ctx.lineWidth = 3.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(skipX - 10, skipY + 10);
+    ctx.lineTo(skipX - 34, skipY + 34);
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(skipX - 37, skipY + 38);
+    ctx.fillStyle = TEAMS[team].handle;
+    roundedRect(ctx, -15, -4, 30, 8, 3.5);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255,176,58,0.9)';
+    ctx.beginPath();
+    ctx.arc(skipX - 37, skipY + 38, 3, 0, Math.PI * 2);
+    ctx.fill();
+    // Thrower settled in the hack behind the stone, hand on the handle.
+    if (state.activeStone) {
+      drawFigure(HACK_X - 40, CENTER_Y + 14, team, 0.12, 0);
+    }
+  }
+
   function drawRings(state) {
     // Expanding shockwave rings where granite met granite.
     for (const ringFx of state.rings || []) {
@@ -522,20 +649,20 @@ export function createRenderer(canvas) {
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(x0, yBase);
-        ctx.quadraticCurveTo((x0 + x1) / 2, yBase + dir * 13, x1, yBase);
+        ctx.quadraticCurveTo((x0 + x1) / 2, yBase + dir * 8, x1, yBase);
         ctx.stroke();
         for (let b = 1; b < 6; b++) {
           const t = b / 6;
           const bx = x0 + (x1 - x0) * t;
-          const by = yBase + dir * 13 * 2 * t * (1 - t) + dir * 3;
+          const by = yBase + dir * 8 * 2 * t * (1 - t) + dir * 2;
           const twinkle = 0.72 + 0.28 * Math.sin(state.time * 2.6 + span * 3.1 + b * 1.7 + (dir > 0 ? 0 : 2));
-          const bulb = ctx.createRadialGradient(bx, by, 0.5, bx, by, 11);
+          const bulb = ctx.createRadialGradient(bx, by, 0.5, bx, by, 8);
           bulb.addColorStop(0, `rgba(255,226,160,${0.95 * twinkle})`);
           bulb.addColorStop(0.35, `rgba(255,190,90,${0.5 * twinkle})`);
           bulb.addColorStop(1, 'rgba(255,190,90,0)');
           ctx.fillStyle = bulb;
           ctx.beginPath();
-          ctx.arc(bx, by, 11, 0, Math.PI * 2);
+          ctx.arc(bx, by, 8, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = '#fff3d6';
           ctx.beginPath();
@@ -597,6 +724,7 @@ export function createRenderer(canvas) {
       drawPreview(preview);
       const sorted = [...state.stones].filter((s) => !s.removed).sort((a, b) => a.y - b.y);
       for (const stone of sorted) drawStone(stone, state);
+      drawSkipAndThrower(state);
       drawSweepers(state);
       drawRings(state);
       drawParticles(state);

@@ -94,7 +94,7 @@ function sceneSweeping(state) {
   place(state, 'cedar', 1090, 286, 2.4);
   place(state, 'ember', 912, 262, 1.4);
   place(state, 'cedar', 1002, 196, 2.0);
-  const stone = place(state, 'cedar', 694, 286, 0.8);
+  const stone = place(state, 'cedar', 656, 292, 0.8);
   stone.delivered = true;
   stone.vx = 252;
   stone.vy = -22;
@@ -103,10 +103,10 @@ function sceneSweeping(state) {
   state.activeStone = stone;
   state.phase = 'sliding';
   state.sweep = 0.92;
-  state.trails.push(brushTrail({ x: 330, y: 318 }, { x: 520, y: 330 }, { x: 688, y: 288 }, 'cedar'));
-  iceSpray(state, 726, 282, 46, 5150);
+  state.trails.push(brushTrail({ x: 330, y: 318 }, { x: 500, y: 332 }, { x: 650, y: 294 }, 'cedar'));
+  iceSpray(state, 692, 288, 46, 5150);
   state.callout = { text: 'SWEEP!', sub: 'Hold the line to the pin', color: '#7fe8d8', born: state.time - 0.4, until: state.time + 30 };
-  state.rings.push({ x: 726, y: 282, born: state.time - 0.16, strength: 0.7 });
+  state.rings.push({ x: 692, y: 288, born: state.time - 0.16, strength: 0.7 });
   state.banner = 'Sweep! Hold the line to the pin';
   state.bannerSub = 'Sweeping carries the stone farther and straightens its curl';
   state.feedback = 'Sweeping — straighter & farther!';
@@ -168,6 +168,10 @@ function sceneEndResult(state) {
   const result = refreshCounting(state);
   state.endResult = result;
   state.phase = 'end-result';
+  state.stats = {
+    cedar: { takeouts: 3, doubles: 1, draws: 4, guards: 2 },
+    ember: { takeouts: 2, doubles: 0, draws: 3, guards: 3 },
+  };
   // Deterministic confetti over the house for the end-result frame.
   const confettiRand = seededRandom(31337);
   const confettiColors = ['rgba(55,200,180,ALPHA)', 'rgba(255,176,58,ALPHA)', 'rgba(228,87,46,ALPHA)', 'rgba(255,255,255,ALPHA)'];
