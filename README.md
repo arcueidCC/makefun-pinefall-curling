@@ -12,6 +12,7 @@ Static files only — no build step, no network requests, no libraries.
 ![Aiming a draw around the guard](screenshots/1-aiming-draw.jpg)
 ![Sweeping a stone home](screenshots/2-sweeping.jpg)
 ![Last stone of the match](screenshots/3-last-stone.jpg)
+![End result scorecard](screenshots/4-end-result.jpg)
 
 ## Play
 
@@ -47,6 +48,16 @@ python3 -m http.server --directory game 8080
   ("TAKEOUT!", "DOUBLE TAKEOUT!", "LYING 3!"), confetti over the house
   for a three-plus end or a Cedar match win, and a final stats line
   (takeouts, doubles, draws home, guards set for both skips).
+- **The lodge sheet** — deeper blue ice with frozen cracks and frost
+  creeping in from the boards, the club crest painted under the ice at
+  centre sheet, gold-trimmed sponsor boards, and the full cast on the
+  ice: the skip standing behind the house with the broom down as your
+  target, the thrower settled in the hack, and two sweepers with legs,
+  skates and scarves scrubbing ahead of a sliding stone. The predicted
+  line glows as an amber ribbon with a rest marker, charging reads out
+  the called weight (guard / draw / hack / takeout) as you hold, and
+  the end-result card carries the end-by-end scorecard plus the match
+  stats so far.
 
 Real curling rules throughout: only the team with the stone closest to the
 pin scores, one point per stone inside the opponent's best; the team that
